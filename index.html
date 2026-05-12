@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ISD Genesis — Navigateur by ITOUA Dieuveil Sodrel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --orange:   #ff4500;
+    --orange2:  #ff6a00;
+    --deep:     #060606;
+    --mid:      #0e0e0e;
+    --surface:  #141414;
+    --border:   #1e1e1e;
+    --text:     #efefef;
+    --muted:    #666;
+    --dim:      #333;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ── CURSOR CUSTOM ── */
+  .cursor {
+    position: fixed; top: 0; left: 0; z-index: 9999;
+    width: 10px; height: 10px;
+    background: var(--orange);
+    border-radius: 50%;
+    pointer-events: none;
+    transition: transform .15s ease, opacity .2s;
+    mix-blend-mode: exclusion;
+  }
+  .cursor-ring {
+    position: fixed; top: 0; left: 0; z-index: 9998;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,69,0,.4);
+    border-radius: 50%;
+    pointer-events: none;
+    transition: transform .35s ease;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: .025;
+    pointer-events: none;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 48px;
+    background: linear-gradient(to bottom, rgba(6,6,6,.95), transparent);
+    backdrop-filter: blur(6px);
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--orange);
+    text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: color .2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 120px 24px 80px;
+    overflow: hidden;
+  }
+
+  /* Grille décorative */
+  .hero-grid {
+    position: absolute; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,69,0,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,69,0,.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 40%, transparent 100%);
+  }
+
+  /* Glow central */
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(255,69,0,.12) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -60%);
+    pointer-events: none;
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: .7; transform: translate(-50%,-60%) scale(1); }
+    50%       { opacity: 1;  transform: translate(-50%,-60%) scale(1.08); }
+  }
+
+  .hero-eyebrow {
+    position: relative; z-index: 1;
+    font-size: 10px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp .8s .2s forwards;
+  }
+
+  .hero-title {
+    position: relative; z-index: 1;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(56px, 10vw, 110px);
+    line-height: .95;
+    letter-spacing: -2px;
+    opacity: 0;
+    animation: fadeUp .9s .35s forwards;
+  }
+  .hero-title span {
+    display: block;
+    background: linear-gradient(135deg, var(--orange) 0%, var(--orange2) 50%, #fff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-title .sub {
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 400;
+    letter-spacing: 8px;
+    -webkit-text-fill-color: var(--muted);
+    background: none;
+    display: block;
+    margin-top: 12px;
+  }
+
+  .hero-desc {
+    position: relative; z-index: 1;
+    max-width: 520px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--muted);
+    margin: 32px auto 0;
+    opacity: 0;
+    animation: fadeUp .9s .5s forwards;
+  }
+
+  .hero-actions {
+    position: relative; z-index: 1;
+    display: flex; gap: 16px;
+    margin-top: 48px;
+    flex-wrap: wrap; justify-content: center;
+    opacity: 0;
+    animation: fadeUp .9s .65s forwards;
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--orange);
+    color: #fff;
+    text-decoration: none;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 16px 36px;
+    border-radius: 2px;
+    border: none; cursor: none;
+    position: relative; overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(255,69,0,.4); }
+  .btn-primary:hover::before { opacity: 1; }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: transparent;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 16px 32px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: none;
+    transition: color .2s, border-color .2s, transform .2s;
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--dim); transform: translateY(-2px); }
+
+  /* Version badge */
+  .version-badge {
+    position: relative; z-index: 1;
+    margin-top: 32px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp .9s .8s forwards;
+  }
+
+  /* ── FEATURES ── */
+  .section {
+    position: relative; z-index: 1;
+    padding: 100px 48px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--orange);
+    margin-bottom: 16px;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.05;
+    margin-bottom: 64px;
+    max-width: 600px;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .feature-card {
+    background: var(--mid);
+    padding: 40px 36px;
+    position: relative;
+    overflow: hidden;
+    transition: background .25s;
+  }
+  .feature-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--orange), transparent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .35s ease;
+  }
+  .feature-card:hover { background: var(--surface); }
+  .feature-card:hover::after { transform: scaleX(1); }
+
+  .feature-icon {
+    font-size: 28px;
+    margin-bottom: 20px;
+    display: block;
+  }
+  .feature-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    margin-bottom: 10px;
+    color: var(--text);
+  }
+  .feature-desc {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+
+  /* ── SPECS STRIP ── */
+  .specs-strip {
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    background: var(--mid);
+    padding: 32px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 48px;
+  }
+  .spec-item { text-align: center; }
+  .spec-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 36px;
+    color: var(--orange);
+    display: block;
+  }
+  .spec-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── DOWNLOAD CTA ── */
+  .cta-section {
+    position: relative;
+    overflow: hidden;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 120px 48px;
+    text-align: center;
+  }
+  .cta-glow {
+    position: absolute;
+    width: 800px; height: 400px;
+    background: radial-gradient(ellipse, rgba(255,69,0,.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .cta-section .section-label { justify-content: center; display: flex; }
+  .cta-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(38px, 6vw, 72px);
+    line-height: 1;
+    margin: 16px 0 40px;
+    position: relative; z-index: 1;
+  }
+  .cta-title em {
+    font-style: normal;
+    color: var(--orange);
+  }
+
+  .download-box {
+    position: relative; z-index: 1;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dl-meta {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+
+  /* ── CREATOR STRIP ── */
+  .creator-strip {
+    border-top: 1px solid var(--border);
+    padding: 24px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .creator-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .creator-name span { color: var(--orange); }
+  .creator-tag {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  footer span { font-size: 11px; color: var(--dim); }
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--orange);
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── SCROLL INDICATOR ── */
+  .scroll-hint {
+    position: absolute;
+    bottom: 36px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    opacity: 0;
+    animation: fadeUp 1s 1.2s forwards;
+  }
+  .scroll-line {
+    width: 1px; height: 48px;
+    background: linear-gradient(to bottom, var(--orange), transparent);
+    animation: scrollDown 1.5s ease-in-out infinite;
+  }
+  @keyframes scrollDown {
+    0%   { transform: scaleY(0); transform-origin: top; }
+    50%  { transform: scaleY(1); transform-origin: top; }
+    51%  { transform: scaleY(1); transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+  .scroll-text { font-size: 9px; letter-spacing: 3px; color: var(--dim); text-transform: uppercase; }
+
+  @media (max-width: 640px) {
+    nav { padding: 16px 20px; }
+    .nav-links { display: none; }
+    .section { padding: 60px 20px; }
+    .specs-strip { padding: 32px 20px; gap: 28px; }
+    .creator-strip, footer { padding: 20px; }
+    .cta-section { padding: 80px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">ISD</a>
+  <ul class="nav-links">
+    <li><a href="#features">Fonctionnalités</a></li>
+    <li><a href="#download">Télécharger</a></li>
+    <li><a href="#creator">À propos</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+
+  <p class="hero-eyebrow">Navigateur Desktop Windows</p>
+
+  <h1 class="hero-title">
+    <span>ISD Genesis</span>
+    <span class="sub">by ITOUA Dieuveil</span>
+  </h1>
+
+  <p class="hero-desc">
+    Un navigateur conçu pour aller vite, rester propre et évoluer.<br/>
+    Inspiré de Opera &amp; Brave. Construit avec Qt WebEngine.<br/>
+    Fait par IDS — pour les créateurs qui exigent plus.
+  </p>
+
+  <div class="hero-actions">
+    <a href="#download" class="btn-primary">
+      ⬇ &nbsp;Télécharger v1.0
+    </a>
+    <a href="#features" class="btn-ghost">
+      Explorer →
+    </a>
+  </div>
+
+  <p class="version-badge">Version 1.0 &nbsp;•&nbsp; Windows 10/11 &nbsp;•&nbsp; 64-bit</p>
+
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span class="scroll-text">Scroll</span>
+  </div>
+</section>
+
+<!-- SPECS STRIP -->
+<div class="specs-strip">
+  <div class="spec-item">
+    <span class="spec-val">Qt</span>
+    <span class="spec-label">WebEngine</span>
+  </div>
+  <div class="spec-item">
+    <span class="spec-val">∞</span>
+    <span class="spec-label">Onglets</span>
+  </div>
+  <div class="spec-item">
+    <span class="spec-val">0</span>
+    <span class="spec-label">Pubs</span>
+  </div>
+  <div class="spec-item">
+    <span class="spec-val">yt-dlp</span>
+    <span class="spec-label">Téléchargements</span>
+  </div>
+  <div class="spec-item">
+    <span class="spec-val">IA</span>
+    <span class="spec-label">Intégration future</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <p class="section-label reveal">Fonctionnalités</p>
+  <h2 class="section-title reveal">Tout ce dont tu as besoin. Rien de superflu.</h2>
+
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <span class="feature-icon">⚡</span>
+      <p class="feature-name">Navigation rapide</p>
+      <p class="feature-desc">Moteur Qt WebEngine haute performance. Chargement fluide, barre de progression ultra-fine.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🗂</span>
+      <p class="feature-name">Multi-onglets</p>
+      <p class="feature-desc">Ouvre autant d'onglets que tu veux. Profil partagé, cookies persistants entre sessions.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">⬇</span>
+      <p class="feature-name">Téléchargement vidéo</p>
+      <p class="feature-desc">Propulsé par yt-dlp. Télécharge la meilleure qualité en un clic depuis n'importe quel site.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🕐</span>
+      <p class="feature-name">Historique intégré</p>
+      <p class="feature-desc">Panel latéral cliquable. Retrouve n'importe quelle page visitée sans quitter le navigateur.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🔒</span>
+      <p class="feature-name">Proxy / VPN</p>
+      <p class="feature-desc">Configuration proxy intégrée. Indique sécurisé ou non par icône dynamique dans la barre d'URL.</p>
+    </div>
+    <div class="feature-card reveal">
+      <span class="feature-icon">🤖</span>
+      <p class="feature-name">IA — Bientôt</p>
+      <p class="feature-desc">Panel IA droit réservé. L'assistant IDS sera intégré directement dans le navigateur.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD CTA -->
+<section class="cta-section" id="download">
+  <div class="cta-glow"></div>
+  <p class="section-label">Téléchargement</p>
+  <h2 class="cta-title reveal">
+    Lance <em>ISD Genesis</em><br/>maintenant.
+  </h2>
+
+  <div class="download-box reveal">
+    <a href="#" class="btn-primary" style="font-size:15px; padding:20px 52px;" id="dl-btn">
+      ⬇ &nbsp; ISDGenesis.exe
+    </a>
+    <p class="dl-meta">Windows 10 / 11 &nbsp;•&nbsp; 64-bit &nbsp;•&nbsp; v1.0.0</p>
+    <p class="dl-meta" style="margin-top:4px;">Nécessite : Python 3.14+ ou exécutable standalone</p>
+  </div>
+</section>
+
+<!-- CREATOR -->
+<div class="creator-strip" id="creator">
+  <div>
+    <p class="creator-name"><span>ITOUA</span> Dieuveil Sodrel</p>
+    <p class="creator-tag">IDS &nbsp;•&nbsp; Développeur &nbsp;•&nbsp; Brazzaville, Congo</p>
+  </div>
+  <p class="creator-tag">ESTIM &nbsp;•&nbsp; Génie Informatique &nbsp;•&nbsp; 2025–2026</p>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-logo">ISD</span>
+  <span>© 2026 ITOUA Dieuveil Sodrel &nbsp;•&nbsp; ISD Genesis v1.0</span>
+  <span>Built with PySide6 + Qt WebEngine</span>
+</footer>
+
+<script>
+  // ── Cursor ──
+  const cursor     = document.getElementById('cursor');
+  const cursorRing = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.transform = `translate(${mx - 5}px, ${my - 5}px)`;
+  });
+
+  (function ringLoop() {
+    rx += (mx - rx) * .12;
+    ry += (my - ry) * .12;
+    cursorRing.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(ringLoop);
+  })();
+
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform += ' scale(1.8)';
+      cursorRing.style.borderColor = 'rgba(255,69,0,.9)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursorRing.style.borderColor = 'rgba(255,69,0,.4)';
+    });
+  });
+
+  // ── Scroll reveal ──
+  const reveals = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+    });
+  }, { threshold: 0.12 });
+  reveals.forEach(r => obs.observe(r));
+
+  // ── Download btn placeholder ──
+  document.getElementById('dl-btn').addEventListener('click', e => {
+    e.preventDefault();
+    alert('🚀 Lien de téléchargement bientôt disponible !\n\nMets ton fichier ISDGenesis.exe sur GitHub Releases ou Google Drive,\npuis remplace le href="#" par ton lien réel.');
+  });
+</script>
+</body>
+</html>
